@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "requiredmods",
+  "version": "${version}",
+  "name": "RequiredMods",
+  "description": "Control which mods your players should have!",
+  "authors": [
+    "BluDood"
+  ],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "assets/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "client": [
+      "com.bludood.requiredmods.client.RequiredModsClient"
+    ],
+    "main": [
+      "com.bludood.requiredmods.RequiredMods"
+    ]
+  },
+  "mixins": [
+    "requiredmods.mixins.json",
+    {
+      "config": "requiredmods.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
