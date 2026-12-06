@@ -160,9 +160,9 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
         var levelId = save.getSaveDirectory().getFileName().toString();
         context.runOnClient(client -> client.createWorldOpenFlows().openWorld(levelId, () -> {}));
         context.waitForScreen(DisconnectedScreen.class);
-        String reason = context.computeOnClient(client -> client.gui.screen().getNarrationMessage().getString());
+        String reason = context.computeOnClient(client -> client.screen.getNarrationMessage().getString());
         context.runOnClient(client -> client.disconnect(new TitleScreen(), false));
-        context.waitFor(client -> client.getSingleplayerServer() == null && client.gui.screen() instanceof TitleScreen);
+        context.waitFor(client -> client.getSingleplayerServer() == null && client.screen instanceof TitleScreen);
         return reason;
     }
 
