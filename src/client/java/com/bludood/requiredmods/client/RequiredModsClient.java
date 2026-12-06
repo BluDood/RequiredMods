@@ -4,7 +4,7 @@ import com.bludood.requiredmods.Constants;
 import com.bludood.requiredmods.client.utils.ResponseEncoder;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginNetworking;
-import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -19,7 +19,7 @@ public class RequiredModsClient implements ClientModInitializer {
             var mods = FabricLoader.getInstance().getAllMods();
             var encoded = ResponseEncoder.encodeClientResponse(mods);
 
-            var responseBuf = FriendlyByteBufs.create();
+            var responseBuf = PacketByteBufs.create();
             responseBuf.writeUtf(encoded);
             responseBuf.writeUtf(readPackVersion());
 

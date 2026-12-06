@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginNetworking;
-import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -149,7 +149,7 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
             var mods = change.apply(decode(real.readUtf()));
             var pack = real.readUtf();
 
-            var response = FriendlyByteBufs.create();
+            var response = PacketByteBufs.create();
             response.writeUtf(Base64.getEncoder().encodeToString(new Gson().toJson(mods).getBytes(StandardCharsets.UTF_8)));
             response.writeUtf(pack);
             return CompletableFuture.completedFuture(response);
@@ -160,9 +160,15 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
         var levelId = save.getSaveDirectory().getFileName().toString();
         context.runOnClient(client -> client.createWorldOpenFlows().openWorld(levelId, () -> {}));
         context.waitForScreen(DisconnectedScreen.class);
-        String reason = context.computeOnClient(client -> client.gui.screen().getNarrationMessage().getString());
+        String reason = context.computeOnClient(client -> client.screen.getNarrationMessage().getString());
+        // 1.21.11 keeps the integrated server running after a login kick
+        var server = context.computeOnClient(client -> client.getSingleplayerServer());
         context.runOnClient(client -> client.disconnect(new TitleScreen(), false));
-        context.waitFor(client -> client.getSingleplayerServer() == null && client.gui.screen() instanceof TitleScreen);
+        if (server != null) {
+            server.execute(() -> server.halt(false));
+            context.waitFor(client -> server.isStopped());
+        }
+        context.waitFor(client -> client.screen instanceof TitleScreen);
         return reason;
     }
 
