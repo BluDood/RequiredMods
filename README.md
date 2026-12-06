@@ -29,6 +29,11 @@ The server configuration file can be found in `config/requiredmods.json`. The cl
 - **allowExtraMods** (boolean): Whether to allow players to have extra mods differing from the `requiredMods` list when in STRICT mode
 - **allowIncorrectMods** (boolean): Whether to allow players to join even if they have incorrect mods (only recommended for testing)
 - **kickWithoutMod** (boolean): Whether to kick players who does not have RequiredMods installed
+- **matchServerVersions** (boolean): Whether mods that both the server and the player have must be the exact same version as on the server. Server-only mods are skipped, and mods the player is missing are left to the modes above
+- **ignoreVersionMods** (string[]): List of mods to skip in the version check
+- **packVersion** (string): The latest modpack version. Players whose modpack ships a different version in `config/requiredmods-pack.txt` get a chat message asking them to update, but are not kicked. Leave empty to turn this off
+
+Only top-level mods are checked. Mods bundled inside other mods (like the Fabric API modules) and built-ins like `minecraft` and `fabricloader` are skipped, and `fabric-api` and `requiredmods` themselves are always allowed.
 
 ### Modes
 

@@ -8,11 +8,11 @@ import com.bludood.requiredmods.utils.FormatUtil;
 import com.bludood.requiredmods.utils.ModsValidator;
 import com.bludood.requiredmods.utils.ResponseDecoder;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
@@ -29,10 +29,11 @@ public class RequiredMods implements ModInitializer {
             var waiter = new CompletableFuture<Void>();
             synchronizer.waitFor(waiter);
 
-            sender.sendPacket(Constants.CLIENT_INFO_CHANNEL_ID, PacketByteBufs.create());
+            sender.sendPacket(Constants.CLIENT_INFO_CHANNEL_ID, FriendlyByteBufs.create());
 
             ServerLoginNetworking.registerReceiver(handler, Constants.CLIENT_INFO_CHANNEL_ID, (server1, handler1, understood, buf, synchronizer1, packetSender) -> {
                 var modList = ResponseDecoder.decodeClientResponse(buf);
+                var packVersion = ResponseDecoder.decodePackVersion(buf);
 
                 if (modList == null) {
                     if (ConfigManager.shouldKickWithoutMod()) {
@@ -40,7 +41,7 @@ public class RequiredMods implements ModInitializer {
                                 "You do not have RequiredMods installed."
                         });
 
-                        handler.disconnect(Text.of(message));
+                        handler.disconnect(Component.literal(message));
                     }
                 } else {
                     var reqModsVersion = Arrays.stream(modList).filter(m -> m[0].equals("requiredmods")).findFirst().orElse(null);
@@ -50,12 +51,24 @@ public class RequiredMods implements ModInitializer {
                                 "RequiredMods is outdated! Please update to the latest version.",
                         });
 
-                        handler.disconnect(Text.of(message));
+                        handler.disconnect(Component.literal(message));
                     } else {
-                        var ids = Arrays.stream(modList).map(m -> m[0]).toArray(String[]::new);
+                        var ids = Arrays.stream(modList).map(m -> m[0]).filter(m -> !Arrays.asList(Constants.DEFAULT_MODS).contains(m)).toArray(String[]::new);
                         var incorrectMods = ModsValidator.getIncorrectMods(ids, false);
+                        var versionMismatches = ModsValidator.getVersionMismatches(modList);
 
-                        if (incorrectMods.length != 0 && !ConfigManager.shouldAllowIncorrectMods()) {
+                        if (versionMismatches.length != 0 && !ConfigManager.shouldAllowIncorrectMods()) {
+                            var truncateLength = 10;
+                            var truncatedList = Arrays.stream(versionMismatches).limit(truncateLength).toList();
+
+                            var message = FormatUtil.buildDisconnectMessage(new String[]{
+                                    "You have the wrong version of the following mods, please update your modpack: ",
+                                    String.join("\n", truncatedList),
+                                    versionMismatches.length > truncateLength ? "and " + (versionMismatches.length - truncateLength) + " more..." : "",
+                            });
+
+                            handler.disconnect(Component.literal(message));
+                        } else if (incorrectMods.length != 0 && !ConfigManager.shouldAllowIncorrectMods()) {
                             var mode = ConfigManager.getMode();
                             var allowExtra = ConfigManager.shouldAllowExtraMods();
 
@@ -75,10 +88,11 @@ public class RequiredMods implements ModInitializer {
                                     filteredList.size() > truncateLength ? "and " + (filteredList.size() - truncateLength) + " more..." : "",
                             });
 
-                            handler.disconnect(Text.of(message));
+                            handler.disconnect(Component.literal(message));
                         } else {
                             var profile = ((ServerLoginNetworkHandlerAccessor) handler).getGameProfile();
-                            PlayerManager.addPlayer(profile.getId(), ids);
+                            PlayerManager.addPlayer(profile.id(), ids);
+                            PlayerManager.setPackVersion(profile.id(), packVersion);
                         }
                     }
                 }
@@ -88,8 +102,20 @@ public class RequiredMods implements ModInitializer {
             });
         });
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            var latest = ConfigManager.getPackVersion();
+            var current = PlayerManager.getPackVersion(handler.getPlayer().getUUID());
+            if (ConfigManager.isDisabled() || latest.isEmpty() || current == null || current.equals(latest)) return;
+
+            var message = FormatUtil.buildDisconnectMessage(new String[]{
+                    "§6Your modpack is outdated (" + (current.isEmpty() ? "unknown version" : current) + "), the latest version is " + latest + ". Please update your modpack.§r",
+            });
+
+            handler.getPlayer().sendSystemMessage(Component.literal(message));
+        });
+
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            var id = handler.getPlayer().getUuid();
+            var id = handler.getPlayer().getUUID();
             if (PlayerManager.getPlayer(id) != null) PlayerManager.removePlayer(id);
         });
     }

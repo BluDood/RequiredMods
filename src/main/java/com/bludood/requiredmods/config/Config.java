@@ -16,4 +16,7 @@ public class Config {
     public boolean allowExtraMods = true;
     public boolean allowIncorrectMods = false;
     public boolean kickWithoutMod = true;
+    public boolean matchServerVersions = true;
+    public String[] ignoreVersionMods = new String[0];
+    public String packVersion = "";
 }

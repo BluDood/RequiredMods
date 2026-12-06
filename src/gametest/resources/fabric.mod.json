@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "requiredmods-test",
+  "version": "1.0.0",
+  "name": "RequiredMods Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.bludood.requiredmods.test.RequiredModsClientGameTest"
+    ]
+  },
+  "depends": {
+    "requiredmods": "*"
+  }
+}

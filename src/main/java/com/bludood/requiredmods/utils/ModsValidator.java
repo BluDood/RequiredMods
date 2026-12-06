@@ -2,6 +2,9 @@ package com.bludood.requiredmods.utils;
 
 import com.bludood.requiredmods.config.Config;
 import com.bludood.requiredmods.managers.ConfigManager;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.ModEnvironment;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -51,5 +54,29 @@ public class ModsValidator {
         }
 
         return new String[0];
+    }
+
+    public static boolean isTopLevel(ModContainer mod) {
+        return mod.getContainingMod().isEmpty() && !mod.getMetadata().getType().equals("builtin") && !mod.getMetadata().getId().equals("fabricloader");
+    }
+
+    public static String[] getVersionMismatches(String[][] modList) {
+        if (!ConfigManager.shouldMatchServerVersions()) return new String[0];
+
+        var ignored = Arrays.asList(ConfigManager.getIgnoreVersionMods());
+
+        return FabricLoader.getInstance().getAllMods().stream()
+                .filter(ModsValidator::isTopLevel)
+                .filter(mod -> !mod.getMetadata().getEnvironment().equals(ModEnvironment.SERVER))
+                .filter(mod -> !ignored.contains(mod.getMetadata().getId()))
+                .flatMap(mod -> {
+                    var id = mod.getMetadata().getId();
+                    var version = mod.getMetadata().getVersion().getFriendlyString();
+
+                    return Arrays.stream(modList)
+                            .filter(m -> m[0].equals(id) && !m[1].equals(version))
+                            .map(m -> id + ": have " + m[1] + ", need " + version);
+                })
+                .toArray(String[]::new);
     }
 }

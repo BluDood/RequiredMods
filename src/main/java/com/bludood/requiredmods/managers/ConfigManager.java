@@ -81,4 +81,16 @@ public class ConfigManager {
     public static boolean shouldKickWithoutMod() {
         return getConfig().kickWithoutMod;
     }
+
+    public static boolean shouldMatchServerVersions() {
+        return getConfig().matchServerVersions;
+    }
+
+    public static String[] getIgnoreVersionMods() {
+        return getConfig().ignoreVersionMods;
+    }
+
+    public static String getPackVersion() {
+        return getConfig().packVersion;
+    }
 }

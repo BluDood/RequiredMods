@@ -6,8 +6,8 @@ public class FormatUtil {
     public static String buildDisconnectMessage(String[] components) {
         StringBuilder title = new StringBuilder(Constants.MOD_TITLE_FORMATTED);
 
-        for (int i = 0; i < components.length; i++) {
-            title.append(i == components.length - 1 ? "" : "\n\n").append(components[i]);
+        for (var component : components) {
+            if (!component.isEmpty()) title.append("\n\n").append(component);
         }
 
         return title.toString();
