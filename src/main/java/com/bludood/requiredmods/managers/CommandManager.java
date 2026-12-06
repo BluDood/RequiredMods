@@ -80,7 +80,7 @@ public class CommandManager {
                                                 sb.append("§c✖ ").append(player.getName().getString()).append(" is not using RequiredMods.").append("§r\n");
                                                 context.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
                                             } else {
-                                                var valid = ModsValidator.validateModList(Arrays.stream(mods).filter(mod -> !Arrays.asList(Constants.DEFAULT_MODS).contains(mod)).toArray(String[]::new));
+                                                var valid = ModsValidator.validateModList(mods);
                                                 var incorrectList = ModsValidator.getIncorrectMods(mods, true);
 
                                                 sb
@@ -94,22 +94,22 @@ public class CommandManager {
                                                 var allowExtra = ConfigManager.shouldAllowExtraMods();
 
                                                 for (var mod : mods) {
-                                                    if (Arrays.asList(Constants.DEFAULT_MODS).contains(mod)) continue;
+                                                    if (Arrays.asList(Constants.DEFAULT_MODS).contains(ModsValidator.getId(mod))) continue;
 
                                                     if (mode == Config.Mode.ALLOW) {
-                                                        if (Arrays.asList(ConfigManager.getAllowedMods()).contains(mod)) {
+                                                        if (ModsValidator.isListed(ConfigManager.getAllowedMods(), mod)) {
                                                             sb.append("§a   ").append(mod).append("§r\n");
                                                         } else {
                                                             sb.append("§c   ").append(mod).append("§r\n");
                                                         }
                                                     } else if (mode == Config.Mode.DENY) {
-                                                        if (Arrays.asList(ConfigManager.getDeniedMods()).contains(mod)) {
+                                                        if (ModsValidator.isListed(ConfigManager.getDeniedMods(), mod)) {
                                                             sb.append("§c   ").append(mod).append("§r\n");
                                                         } else {
                                                             sb.append("§a   ").append(mod).append("§r\n");
                                                         }
                                                     } else if (mode == Config.Mode.STRICT) {
-                                                        if (Arrays.asList(ConfigManager.getRequiredMods()).contains(mod)) {
+                                                        if (ModsValidator.isListed(ConfigManager.getRequiredMods(), mod) || (!allowExtra && ModsValidator.isListed(ConfigManager.getAllowedMods(), mod))) {
                                                             sb.append("§a   ").append(mod).append("§r\n");
                                                         } else {
                                                             sb.append(allowExtra ? "§6   " : "§c + ").append(mod).append("§r\n");

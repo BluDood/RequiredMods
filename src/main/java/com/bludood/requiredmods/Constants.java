@@ -1,5 +1,6 @@
 package com.bludood.requiredmods;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
 
 public class Constants {
@@ -7,7 +8,7 @@ public class Constants {
     public static final Identifier CLIENT_INFO_CHANNEL_ID = Identifier.fromNamespaceAndPath(MOD_ID, "client_info");
     public static final String MOD_TITLE = "RequiredMods";
     public static final String MOD_TITLE_FORMATTED = "§7§ka§r §9§lRequired§b§lMods§r §7§ka§r";
-    public static final String MOD_VERSION = "2.0";
+    public static final String MOD_VERSION = FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow().getMetadata().getVersion().getFriendlyString();
     public static final String PACK_VERSION_FILE = "requiredmods-pack.txt";
     public static final String[] DEFAULT_MODS = {
             "fabric-api",

@@ -46,7 +46,7 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
             save = world.getWorldSave();
             context.waitTicks(20);
             assertJoined(world, "matching client");
-            assertTrue(chat.stream().anyMatch(m -> m.contains("Your modpack is outdated (1), the latest version is 2")), "pack warning missing, chat: " + chat);
+            assertTrue(chat.stream().anyMatch(m -> m.contains("Your modpack version is 1, but the server uses 2")), "pack warning missing, chat: " + chat);
             log("PASS matching client joins, pack warning shown: " + chat.stream().filter(m -> m.contains("modpack")).toList());
         }
 
@@ -76,6 +76,44 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
             log("PASS ignoreVersionMods allows the mismatch");
         }
 
+        // A version pinned in requiredMods wins over the server's own version
+        writeConfig(config -> config.requiredMods = new String[]{"requiredmods-test@0.9.0"}, "2");
+        try (TestSingleplayerContext world = save.open()) {
+            context.waitTicks(20);
+            assertJoined(world, "pinned version");
+            log("PASS requiredMods@version accepts the pinned version");
+        }
+
+        // allowMods is not checked while allowExtraMods is on, so a version there doesn't skip the version check
+        writeConfig(config -> config.allowMods = new String[]{"requiredmods-test@0.9.0"}, "2");
+        reason = joinExpectingKick(context, save);
+        assertTrue(reason.contains("requiredmods-test: have 0.9.0, need 1.0.0"), "wrong kick reason: " + reason);
+        log("PASS unused allowMods@version does not skip the version check");
+
+        writeConfig(config -> config.requiredMods = new String[]{"requiredmods-test@0.9.0"}, "2");
+        realClient();
+        reason = joinExpectingKick(context, save);
+        assertTrue(reason.contains("requiredmods-test@0.9.0"), "wrong kick reason: " + reason);
+        log("PASS requiredMods@version kicks other versions: " + reason.replace("\n", " | "));
+
+        // Exact list: required mods plus allowMods, nothing else
+        writeConfig(config -> {
+            config.allowExtraMods = false;
+            config.requiredMods = new String[]{"requiredmods-test"};
+            config.allowMods = new String[]{"sodium"};
+        }, "2");
+        fakeClient(mods -> append(only(mods, "requiredmods", "fabric-api", "requiredmods-test"), new String[]{"sodium", "0.6.0"}));
+        try (TestSingleplayerContext world = save.open()) {
+            context.waitTicks(20);
+            assertJoined(world, "exact list with an allowed extra");
+            log("PASS allowMods are allowed next to requiredMods when allowExtraMods is off");
+        }
+
+        fakeClient(mods -> append(only(mods, "requiredmods", "fabric-api", "requiredmods-test"), new String[]{"sodium", "0.6.0"}, new String[]{"iris", "1.8.0"}));
+        reason = joinExpectingKick(context, save);
+        assertTrue(reason.contains("- iris@1.8.0") && !reason.contains("sodium"), "wrong kick reason: " + reason);
+        log("PASS mods outside requiredMods and allowMods are kicked: " + reason.replace("\n", " | "));
+
         // Client without RequiredMods is kicked
         writeConfig(config -> {}, "2");
         ClientLoginNetworking.unregisterGlobalReceiver(Constants.CLIENT_INFO_CHANNEL_ID);
@@ -97,6 +135,11 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
         }
         assertTrue(ids.contains("requiredmods") && ids.contains("requiredmods-test"), "top-level mods missing");
         log("PASS client sends top-level mods only");
+    }
+
+    private void realClient() {
+        ClientLoginNetworking.unregisterGlobalReceiver(Constants.CLIENT_INFO_CHANNEL_ID);
+        ClientLoginNetworking.registerGlobalReceiver(Constants.CLIENT_INFO_CHANNEL_ID, realHandler);
     }
 
     private void fakeClient(UnaryOperator<String[][]> change) {
@@ -152,6 +195,10 @@ public class RequiredModsClientGameTest implements FabricClientGameTest {
         var list = new ArrayList<>(Arrays.asList(mods));
         list.addAll(Arrays.asList(extra));
         return list.toArray(String[][]::new);
+    }
+
+    private static String[][] only(String[][] mods, String... ids) {
+        return Arrays.stream(mods).filter(m -> Arrays.asList(ids).contains(m[0])).toArray(String[][]::new);
     }
 
     private static String[][] withVersion(String[][] mods, String id, String version) {

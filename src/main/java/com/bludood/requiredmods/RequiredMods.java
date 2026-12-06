@@ -53,7 +53,7 @@ public class RequiredMods implements ModInitializer {
 
                         handler.disconnect(Component.literal(message));
                     } else {
-                        var ids = Arrays.stream(modList).map(m -> m[0]).filter(m -> !Arrays.asList(Constants.DEFAULT_MODS).contains(m)).toArray(String[]::new);
+                        var ids = Arrays.stream(modList).map(m -> m[0] + "@" + m[1]).toArray(String[]::new);
                         var incorrectMods = ModsValidator.getIncorrectMods(ids, false);
                         var versionMismatches = ModsValidator.getVersionMismatches(modList);
 
@@ -79,7 +79,7 @@ public class RequiredMods implements ModInitializer {
                             };
 
                             var truncateLength = 10;
-                            var filteredList = Arrays.stream(incorrectMods).filter(m -> !Arrays.asList(Constants.DEFAULT_MODS).contains(m.replaceAll("[.+-] ", ""))).toList();
+                            var filteredList = Arrays.asList(incorrectMods);
                             var truncatedList = filteredList.stream().limit(truncateLength).toList();
 
                             var message = FormatUtil.buildDisconnectMessage(new String[]{
@@ -108,7 +108,7 @@ public class RequiredMods implements ModInitializer {
             if (ConfigManager.isDisabled() || latest.isEmpty() || current == null || current.equals(latest)) return;
 
             var message = FormatUtil.buildDisconnectMessage(new String[]{
-                    "§6Your modpack is outdated (" + (current.isEmpty() ? "unknown version" : current) + "), the latest version is " + latest + ". Please update your modpack.§r",
+                    "§6Your modpack version is " + (current.isEmpty() ? "unknown" : current) + ", but the server uses " + latest + ". Please update your modpack.§r",
             });
 
             handler.getPlayer().sendSystemMessage(Component.literal(message));
