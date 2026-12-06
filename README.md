@@ -8,6 +8,7 @@ Control which mods your players should have!
 
 - Easily allow, deny or require a set of mods on your server
 - Show message to players if they are missing mods, or have denied ones
+- Specify a shared client-server modpack version and notify players with outdated packs
 - Commands to see players and their mods
 
 ## Installation
@@ -15,7 +16,7 @@ Control which mods your players should have!
 1. Download the latest jar file
 2. Install RequiredMods to your server and clients
 
-RequiredMods on the server will by default only check if clients has RequiredMods installed, but this can be configured to allow players without the mod too.
+RequiredMods on the server by default will check if clients have RequiredMods installed as well as match versions of mods shared between the client and the server. This can be configured with the options below.
 
 ## Configuration
 
