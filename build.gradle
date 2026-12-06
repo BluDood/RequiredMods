@@ -1,9 +1,10 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
+    id 'com.modrinth.minotaur' version '2.10.0'
 }
 
-version = project.mod_version
+version = "${project.mod_version}+${project.minecraft_version}"
 group = project.maven_group
 
 base {
@@ -92,6 +93,21 @@ java {
 jar {
     from("LICENSE.txt") {
         rename { "${it}_${base.archivesName.get()}" }
+    }
+}
+
+modrinth {
+    token = System.getenv("MODRINTH_TOKEN")
+    projectId = "requiredmods"
+    versionNumber = project.version
+    versionName = "RequiredMods ${project.mod_version} for ${project.minecraft_version}"
+    versionType = System.getenv("VERSION_TYPE") ?: "release"
+    changelog = System.getenv("CHANGELOG") ?: ""
+    uploadFile = jar
+    gameVersions = [project.minecraft_version]
+    loaders = ["fabric"]
+    dependencies {
+        required.project "fabric-api"
     }
 }
 

@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # main builds the newest Minecraft version, the other branches are backports of main
+        branch: ["main", "26.2", "26.1.2", "1.21.11", "1.21.1"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch == 'main' && github.event.release.tag_name || matrix.branch }}
+          fetch-depth: 0
+
+      - name: Check that the branch includes this release
+        run: |
+          if ! git merge-base --is-ancestor "${{ github.sha }}" HEAD; then
+            echo "${{ matrix.branch }} does not include ${{ github.event.release.tag_name }}, merge main into it first"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read version from tag
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#v}"
+          minecraft=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "jar=build/libs/RequiredMods-$version+$minecraft.jar" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: ./gradlew build -Pmod_version=${{ steps.version.outputs.version }}
+
+      - name: Attach jar to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.version.outputs.jar }}" --clobber
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CHANGELOG: ${{ github.event.release.body }}
+          VERSION_TYPE: ${{ github.event.release.prerelease && 'beta' || 'release' }}
+        run: ./gradlew modrinth -Pmod_version=${{ steps.version.outputs.version }}
