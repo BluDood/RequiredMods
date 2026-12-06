@@ -8,7 +8,7 @@ import com.bludood.requiredmods.utils.FormatUtil;
 import com.bludood.requiredmods.utils.ModsValidator;
 import com.bludood.requiredmods.utils.ResponseDecoder;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.networking.v1.FriendlyByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerLoginNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -29,7 +29,7 @@ public class RequiredMods implements ModInitializer {
             var waiter = new CompletableFuture<Void>();
             synchronizer.waitFor(waiter);
 
-            sender.sendPacket(Constants.CLIENT_INFO_CHANNEL_ID, FriendlyByteBufs.create());
+            sender.sendPacket(Constants.CLIENT_INFO_CHANNEL_ID, PacketByteBufs.create());
 
             ServerLoginNetworking.registerReceiver(handler, Constants.CLIENT_INFO_CHANNEL_ID, (server1, handler1, understood, buf, synchronizer1, packetSender) -> {
                 var modList = ResponseDecoder.decodeClientResponse(buf);
@@ -91,8 +91,8 @@ public class RequiredMods implements ModInitializer {
                             handler.disconnect(Component.literal(message));
                         } else {
                             var profile = ((ServerLoginNetworkHandlerAccessor) handler).getGameProfile();
-                            PlayerManager.addPlayer(profile.id(), ids);
-                            PlayerManager.setPackVersion(profile.id(), packVersion);
+                            PlayerManager.addPlayer(profile.getId(), ids);
+                            PlayerManager.setPackVersion(profile.getId(), packVersion);
                         }
                     }
                 }

@@ -19,7 +19,7 @@ public class CommandManager {
     public static void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(literal(Constants.MOD_ID)
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(literal("list")
                                 .executes(context -> {
                                     if (ConfigManager.isDisabled()) {
